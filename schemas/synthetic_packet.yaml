@@ -1,0 +1,31 @@
+# Synthetic-dataset spec: the dual-credit packet fields plus fields the synthetic templates also show
+# (CTE applications, Accuplacer reports, recommendations, weighted GPA). Still institution-independent.
+name: synthetic_packet
+extends: dual_credit_packet.yaml
+fields:
+  - {path: transcript.weighted_gpa, type: decimal, description: Weighted cumulative GPA when shown separately}
+  - {path: transcript.credits_attempted, type: decimal}
+  - {path: transcript.school_code, description: School code shown on the transcript}
+  - {path: application.college_name}
+  - {path: application.program_type, critical: true, description: Academic or career-technical (CTE) application}
+  - {path: application.cte_program, description: CTE program of study applied for}
+  - {path: application.current_grade, type: integer}
+  - {path: application.guardian_relationship}
+  - {path: application.signed_date, type: date}
+  - {path: certification.certifier_name}
+  - {path: recommendation.recommender_name}
+  - {path: recommendation.recommender_title}
+  - {path: recommendation.relationship}
+  - {path: recommendation.years_known, type: integer}
+  - {path: recommendation.overall, description: Overall recommendation level selected}
+  - {path: recommendation.rating_academic_preparation}
+  - {path: recommendation.rating_motivation}
+  - {path: recommendation.rating_maturity}
+  - {path: recommendation.rating_time_management}
+  - {path: recommendation.rating_written_communication}
+  - {path: recommendation.signature_present, type: bool}
+  - {path: recommendation.date, type: date}
+test_scores:
+  - {name: arithmetic, type: integer, description: Accuplacer Arithmetic}
+  - {name: qas, type: integer, description: Accuplacer Quantitative Reasoning, Algebra, and Statistics}
+  - {name: aaf, type: integer, description: Accuplacer Advanced Algebra and Functions}

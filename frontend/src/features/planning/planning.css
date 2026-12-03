@@ -1,0 +1,45 @@
+.panel.planning-panel { min-width: 0; border: 0; border-radius: 0; background: transparent; }
+.planning-panel + .planning-panel {
+  margin-block-start: 24px; padding-block-start: 24px; border-block-start: 1px solid var(--border);
+}
+.planning-panel > .section-heading {
+  min-height: 0; margin-block-end: 12px; padding: 0; border: 0; border-radius: 0; background: transparent;
+}
+
+.planning-toolbar {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; padding: 16px 0;
+  border-block-end: 1px solid var(--border);
+}
+.planning-field { display: grid; gap: 6px; min-width: 0; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 600; }
+.planning-field select, .planning-field input {
+  min-height: var(--control-height); min-width: 0; padding-inline: 10px;
+  border: 1px solid var(--input); border-radius: 6px;
+  background: var(--card); color: var(--foreground); font-size: 0.9375rem; line-height: 1.4; font-weight: 400;
+}
+.planning-field select { min-width: 184px; }
+.planning-field input { min-width: 224px; }
+.planning-note { min-height: 80px; resize: vertical; }
+.bulk-follow-up-policy details { min-inline-size: 0; font-weight: 500; }
+.bulk-follow-up-policy summary { cursor: pointer; }
+.bulk-follow-up-dates { max-block-size: 6rem; overflow: auto; margin: 0; padding: 0; list-style: none; font-weight: 400; }
+.bulk-follow-up-confirm { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.bulk-follow-up-policy .bulk-follow-up-confirm input {
+  flex: none; min-width: 0; width: 18px; min-height: 0; height: 18px; accent-color: var(--primary);
+}
+.planning-result {
+  margin: 12px 0 16px; padding: 10px 12px; border-radius: 6px;
+  background: var(--panel-title); color: var(--foreground); font-size: 0.8125rem; line-height: 1.45;
+}
+.planning-result[data-tone="ok"] { background: var(--met-fill); color: var(--met); }
+.planning-result[data-tone="error"] { background: var(--not-met-fill); color: var(--not-met); }
+.planning-empty { padding: 16px 0; border-block-start: 1px solid var(--border); color: var(--muted-foreground); }
+
+@media (width < 640px) {
+  .planning-panel + .planning-panel { margin-block-start: 20px; padding-block-start: 20px; }
+  .planning-panel > .section-heading { margin-block-end: 8px; }
+  .planning-toolbar {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: end; gap: 8px; padding-block: 8px;
+  }
+  .planning-field select, .planning-field input { width: 100%; min-width: 0; }
+}

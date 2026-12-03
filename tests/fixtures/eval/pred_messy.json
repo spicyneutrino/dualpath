@@ -1,0 +1,33 @@
+{
+  "fields": {
+    "student.first_name": {"value": "jordan", "page": 1, "alternatives": ["Jorden"]},
+    "student.last_name": {"value": "Rivera", "page": 1},
+    "student.ssn": {"value": "123-45-6789", "page": 1},
+    "student.phone": {"status": "blank", "page": 1},
+    "student.zip": {"value": "12346", "page": 1, "needs_review": true},
+    "student.nickname": {"value": "J", "page": 1},
+    "application.graduation_year": {"value": "2031", "page": 1},
+    "application.student_signature_present": {"value": "yes", "page": 1},
+    "transcript.cumulative_gpa": {"value": "3.2", "page": 2}
+  },
+  "terms": [
+    {
+      "label": "Example High 29/30",
+      "school_year": "2029-2030",
+      "grade_level": "10",
+      "courses": [
+        {"name": "English 2", "marks": {"S1": "91/A", "S2": "89/B"}, "final": "90/A", "credit": "1.0/1.0", "quality_points": "4.00"},
+        {"name": "Geometry", "marks": {"S1": "85/B"}, "final": {"value": "78/C", "needs_review": true}, "credit": "1.0/1.0", "quality_points": "2.00"},
+        {"name": "Biology", "final": "85/B", "credit": "1.0/1.0", "quality_points": "3.00"},
+        {"name": "Art I", "final": "95/A", "credit": "1.0/1.0", "quality_points": "4.00"},
+        {"name": "Study Hall", "final": "P", "credit": "0.5/0.5", "quality_points": "0.00"}
+      ],
+      "credits_total": "4.0/4.0",
+      "quality_points_total": "13.00"
+    }
+  ],
+  "tests": [
+    {"test": "College Readiness Exam", "date": "3/2030", "location": "School",
+     "scores": {"english": "20", "math": "22", "reading": "19", "science": "21", "composite": "21", "percentile": "56"}}
+  ]
+}

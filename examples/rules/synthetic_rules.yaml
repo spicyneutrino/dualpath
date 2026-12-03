@@ -1,0 +1,55 @@
+name: Synthetic dual-credit demonstration
+fictional: true
+notice: "FICTIONAL example, not a real institution requirement. All thresholds and prerequisites are invented."
+grade_scale:
+  points: {A: 4, B: 3, C: 2, D: 1, F: 0}
+  passing_min: C
+course_aliases:
+  - [Algebra I, Algebra 1]
+rules:
+  - id: example_gpa
+    title: Minimum cumulative GPA
+    source: "FICTIONAL example, not a real institution requirement"
+    check: {kind: min, path: fields.transcript.cumulative_gpa, minimum: 2.8}
+  - id: example_grade_level
+    title: Eligible grade level
+    source: "FICTIONAL example, not a real institution requirement"
+    check: {kind: grade_level_in, path: fields.transcript.student_grade_level, levels: [11, 12]}
+  - id: example_credits
+    title: Minimum earned credits
+    source: "FICTIONAL example, not a real institution requirement"
+    check: {kind: credits_min, path: fields.transcript.total_credits, minimum: 16}
+  - id: example_readiness
+    title: ACT or Accuplacer readiness
+    source: "FICTIONAL example, not a real institution requirement"
+    check:
+      kind: any_of
+      checks:
+        - kind: test_min
+          test: ACT
+          subject: composite
+          minimum: 21
+          scale: {min: 1, max: 36, source: "FICTIONAL example ACT scale"}
+        - kind: all_of
+          checks:
+            - kind: test_min
+              test: Accuplacer
+              subject: reading
+              minimum: 253
+              scale: &synthetic_accuplacer_scale
+                {min: 200, max: 300, source: "FICTIONAL synthetic score report, Score scale"}
+            - kind: test_min
+              test: Accuplacer
+              subject: qas
+              minimum: 254
+              scale: *synthetic_accuplacer_scale
+  - id: example_academic_prerequisite
+    title: Academic mathematics prerequisite
+    source: "FICTIONAL example, not a real institution requirement"
+    applies_to: {program_type: academic}
+    check: {kind: course_passed, course: Algebra I}
+  - id: example_cte_prerequisite
+    title: Fictional Robotics prerequisite
+    source: "FICTIONAL example, not a real institution requirement"
+    applies_to: {program_type: cte, cte_program: Fictional Robotics}
+    check: {kind: course_passed, course: Robotics Fundamentals}

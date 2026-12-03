@@ -1,0 +1,20 @@
+institution_id: example-cc
+school_id: sample-high
+version: "2027sp-example-crosswalk-1"
+notice: Fictional equivalencies and example state codes.
+mappings:
+  - college_code: WRT 101
+    msis_code: "990901"
+    state_name: Dual Credit Composition I
+    basis: state_msis
+    source: Fictional state dual-credit guide
+    school_names: [DC Writing 1]
+    provisional_aliases:
+      - {name: Comp I DC, assumption: The example treats this as the school's dual-credit course.}
+  - college_code: WRT 102
+    msis_code: "990902"
+    state_name: Dual Credit Composition II
+    basis: state_msis
+    source: Fictional state dual-credit guide
+    school_names: []
+    provisional_aliases: []

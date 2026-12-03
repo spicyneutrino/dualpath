@@ -1,0 +1,33 @@
+{
+  "fields": {
+    "student.first_name": {"value": "Avery", "page": 1},
+    "student.last_name": {"value": "Quill", "page": 1},
+    "student.ssn": {"status": "redacted", "page": 1},
+    "student.city": {"value": "Fairhaven", "page": 1},
+    "student.state": {"value": "Example State", "page": 1},
+    "application.high_school_name": {"value": "Northfield Example High School", "page": 1},
+    "application.graduation_year": {"value": "2031", "page": 1},
+    "application.course_1_name": {"value": "Introduction to Biology", "page": 1},
+    "application.course_1_crn": {"value": "00000", "page": 1},
+    "application.course_2_name": {"status": "blank", "page": 1},
+    "certification.reported_gpa": {"value": "3.50", "page": 2, "evidence": "handwritten in GPA box"},
+    "transcript.cumulative_gpa": {"value": "3.500", "page": 3}
+  },
+  "terms": [
+    {
+      "label": "Northfield Example High 29/30",
+      "school_year": "2029-2030",
+      "grade_level": "10",
+      "courses": [
+        {"name": "English II", "marks": {"S1": "91/A", "S2": "89/B"}, "final": "90/A", "credit": "1.0/1.0", "quality_points": "4.00"},
+        {"name": "Geometry", "marks": {"S1": "85/B"}, "final": "85/B", "credit": "1.0/1.0", "quality_points": "3.00"}
+      ],
+      "credits_total": "2.0/2.0",
+      "quality_points_total": "7.00"
+    }
+  ],
+  "tests": [
+    {"test": "College Readiness Exam", "date": "03/2030", "location": "School",
+     "scores": {"english": "20", "math": "22", "reading": "19", "science": "21", "composite": "21", "percentile": "55"}}
+  ]
+}

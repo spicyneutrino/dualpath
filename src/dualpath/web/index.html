@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DualPath review</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/oidc-client-ts.min.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <span class="brand">DualPath</span>
+      <p class="notice">Dual-credit counselor workflow. Synthetic data only.</p>
+      <label id="actor-wrap" class="actor">Reviewer name
+        <input id="actor" type="text" value="counselor">
+      </label>
+      <div id="auth-bar" class="actions" hidden>
+        <span id="auth-user" class="metadata"></span>
+        <button type="button" id="auth-signin" class="primary" hidden>Sign in with Cognito</button>
+        <button type="button" id="auth-signout" hidden>Sign out</button>
+      </div>
+    </div>
+    <div class="notices">
+      <p id="extraction-mode" class="mode-notice" role="status"></p>
+      <p id="dev-auth-notice" class="auth-notice"><strong>INSECURE LOCAL DEV AUTH</strong> <span>Reviewer names are self-reported.</span></p>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <p id="status" class="feedback" role="status"></p>
+    <p id="error" class="feedback error" role="alert"></p>
+    <section id="queue" aria-labelledby="queue-heading">
+      <div class="queue-header">
+        <h1 id="queue-heading" tabindex="-1">Application cases</h1>
+        <form id="upload" class="upload">
+          <label for="packet-file">Upload a standalone packet (PDF, PNG, JPEG)</label>
+          <div class="actions">
+            <input id="packet-file" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required>
+            <input id="upload-cohort" type="text" name="cohort_id" placeholder="Cohort (optional)" aria-label="Cohort">
+            <input id="upload-institution" type="text" name="institution_id" placeholder="Partner institution (optional)" aria-label="Partner institution">
+            <button type="submit" class="primary">Upload and process</button>
+          </div>
+        </form>
+      </div>
+      <section id="cohort-panel" class="cohort-panel" aria-labelledby="cohort-heading">
+        <div class="section-header">
+          <h2 id="cohort-heading">School cohorts &amp; roster import</h2>
+          <div class="actions">
+            <label class="sr-only" for="cohort-select">Active cohort</label>
+            <select id="cohort-select">
+              <option value="">All standalone cases</option>
+            </select>
+          </div>
+        </div>
+        <details id="new-cohort-details" class="resolve">
+          <summary>Create school cohort</summary>
+          <form id="create-cohort-form" class="edit-form">
+            <div class="form-fields">
+              <label>School ID <input id="cohort-school-id" name="school_id" type="text" required placeholder="e.g. hs-north"></label>
+              <label>School name <input id="cohort-school-name" name="school_name" type="text" required placeholder="e.g. North Ridge High"></label>
+              <label>Academic year <input id="cohort-year" name="academic_year" type="text" required placeholder="e.g. 2026-2027"></label>
+              <label>Partner institution <input id="cohort-partner" name="partner_institution_id" type="text" placeholder="e.g. partner-cc"></label>
+            </div>
+            <div class="actions"><button type="submit" class="primary">Create cohort</button></div>
+          </form>
+        </details>
+        <div id="cohort-workspace" hidden>
+          <p id="cohort-meta" class="metadata"></p>
+          <form id="roster-import-form" class="upload">
+            <label for="roster-file">Import SIS Grade Script or ACT Roster (.numbers, .xlsx, .csv)</label>
+            <div class="actions">
+              <input id="roster-file" type="file" name="file" accept=".numbers,.xlsx,.csv" required>
+              <button type="submit">Preview roster import</button>
+            </div>
+          </form>
+          <div id="import-preview" hidden></div>
+          <div class="cohort-controls">
+            <label class="sr-only" for="student-search">Search students</label>
+            <input id="student-search" type="search" placeholder="Search students by name, ID, or ACT ID">
+            <div id="cohort-filters" class="filter-bar"></div>
+          </div>
+          <div id="unmatched-panel" hidden></div>
+        </div>
+      </section>
+      <div id="case-list"></div>
+    </section>
+    <section id="review" aria-labelledby="case-heading" hidden>
+      <button type="button" id="back" class="text-button">‹ All cases</button>
+      <div class="case-header">
+        <div>
+          <h1 id="case-heading" tabindex="-1"></h1>
+          <p id="case-status" class="metadata"></p>
+        </div>
+        <div id="case-actions" class="actions"></div>
+      </div>
+      <div class="workspace">
+        <section class="viewer" aria-labelledby="source-heading">
+          <div class="panel-header">
+            <h2 id="source-heading" tabindex="-1">Source pages</h2>
+            <div class="actions" id="page-controls" hidden>
+              <button type="button" id="prev-page" aria-label="Previous page">‹</button>
+              <label class="sr-only" for="page-select">Source page</label>
+              <select id="page-select"></select>
+              <button type="button" id="next-page" aria-label="Next page">›</button>
+              <label class="sr-only" for="zoom">Source zoom</label>
+              <select id="zoom">
+                <option value="fit">Fit width</option>
+                <option value="large">125%</option>
+                <option value="larger">150%</option>
+                <option value="largest">200%</option>
+              </select>
+            </div>
+          </div>
+          <div class="evidence-bar">
+            <p id="source-status" role="status"></p>
+            <button type="button" id="return-value" class="text-button" hidden>Back to value</button>
+          </div>
+          <div id="page-stage" class="page-stage" role="region" aria-label="Source page preview" tabindex="0" hidden>
+            <p id="page-message" class="metadata" role="status"></p>
+            <img id="page-image" alt="" hidden>
+          </div>
+        </section>
+        <div id="review-content" class="review-content"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="audit" class="drawer" aria-labelledby="audit-heading">
+    <div class="panel-header">
+      <h2 id="audit-heading">Audit trail</h2>
+      <form method="dialog"><button autofocus>Close</button></form>
+    </div>
+    <div id="audit-events" class="audit-events"></div>
+  </dialog>
+  <dialog id="override" class="confirmation" aria-labelledby="override-heading">
+    <h2 id="override-heading">Approve with an override?</h2>
+    <p>The blocking issues will remain open. This approval and your note will be recorded in the audit trail.</p>
+    <div id="override-form"></div>
+  </dialog>
+</body>
+</html>

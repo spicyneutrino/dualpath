@@ -1,0 +1,226 @@
+.groups-note {
+  margin: 0 0 4px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.groups-index { display: grid; }
+
+.groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  padding-block-start: 4px;
+}
+
+.groups-card {
+  display: grid;
+  grid-template-rows: auto auto auto auto auto;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--card);
+  color: inherit;
+}
+
+.groups-card:hover {
+  border-color: var(--primary);
+  background: var(--card);
+  text-decoration: none;
+}
+
+.groups-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.groups-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.groups-card-title {
+  min-width: 0;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.groups-card-count {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.groups-card-approval {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.groups-card-approval > :first-child { min-width: 0; overflow-wrap: anywhere; }
+
+.groups-card-approval > :last-child {
+  flex: none;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.groups-card-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.groups-card-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+.groups-card-signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.groups-card-open {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-block-start: auto;
+  color: var(--primary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.groups-card-open svg { inline-size: 14px; block-size: 14px; }
+
+.groups-empty {
+  margin: 0;
+  padding: 16px 0;
+  border-block-start: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.groups-upcoming-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groups-upcoming-list li {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  padding: 10px 0;
+  border-block-start: 1px solid var(--border);
+}
+
+.groups-upcoming-list .student-link {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groups-upcoming-list li:first-child { padding-block-start: 4px; border-block-start: 0; }
+.groups-upcoming-note { overflow-wrap: anywhere; }
+
+.groups-ledger-meta {
+  position: sticky;
+  inset-block-end: max(8px, env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-block-start: 8px;
+  padding: 6px 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.planning-panel:has(.groups-ledger-meta) .queue-ledger :is(a, button, input):focus {
+  scroll-margin-block-end: 6rem;
+}
+
+.groups-ledger-meta p { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
+.groups-ledger-meta strong { color: var(--foreground); font-weight: 600; }
+.groups-ledger-meta button:first-of-type { margin-inline-start: auto; }
+
+.groups-detail-heading { gap: 8px 16px; margin-block-end: 8px; }
+.groups-detail-heading .back-link { flex-basis: auto; }
+.groups-toolbar { padding-block: 4px 10px; }
+[data-slot="dialog-content"].groups-scheduler {
+  max-inline-size: min(calc(100% - 24px), 520px);
+  max-block-size: calc(100dvh - 24px);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: var(--overlay-shadow);
+}
+.groups-scheduler-heading, .groups-scheduler-fields, .groups-scheduler-actions { padding: 14px 16px; }
+.groups-scheduler-heading { border-block-end: 1px solid var(--border); }
+.groups-scheduler-heading h2 { margin-block-end: 4px; font-size: 1.125rem; font-weight: 700; }
+.groups-scheduler-form { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; }
+.groups-scheduler-fields { display: grid; align-content: start; gap: 12px; overflow: auto; overscroll-behavior: contain; }
+.groups-scheduler-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+.groups-scheduler-grid .planning-field-full { grid-column: 1 / -1; }
+.groups-scheduler-grid :is(select, input) { width: 100%; min-width: 0; }
+.groups-scheduler .planning-note {
+  min-block-size: 3.5rem;
+  padding: 8px 10px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--card);
+  font-size: .9375rem;
+  font-weight: 400;
+}
+.groups-scheduler .planning-result { margin: 0; }
+.groups-scheduler-actions {
+  display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px;
+  border-block-start: 1px solid var(--border);
+}
+@media (width < 480px) {
+  .groups-scheduler-grid { grid-template-columns: minmax(0, 1fr); }
+  .groups-toolbar { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .groups-ledger-meta { align-items: center; gap: 8px; }
+}
+@media (width < 640px) {
+  .groups-grid { grid-template-columns: 1fr; gap: 10px; }
+  .groups-card { padding: 14px; }
+  .groups-upcoming-list li { padding-block: 10px; }
+  .groups-ledger-meta { padding-block: 6px; }
+}
+
+@media (width >= 1024px) {
+  .groups-toolbar + .groups-index { margin-block-start: 16px; }
+  .groups-card-count { font-weight: 600; }
+}

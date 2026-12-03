@@ -1,0 +1,13 @@
+institution_id: example-cc
+school_id: sample-high
+school_name: Sample High School
+term: {id: 2027SP, label: Spring 2027, starts: 2027-01-11, ends: 2027-05-05}
+source: Fictional spring course schedule
+sections:
+  - {course: WRT 101, crn: "80001", delivery: At school}
+  - {course: WRT 102, crn: "80002", delivery: At school}
+  - {course: WRT 102, crn: "80003", delivery: Online}
+  - {course: QNT 104, crn: "80004", delivery: Online}
+  - {course: LNG 109, crn: "80005", delivery: Online}
+  - {course: COM 103, crn: "80006", delivery: Online}
+  - {course: BHV 118, crn: "80007", delivery: Online}

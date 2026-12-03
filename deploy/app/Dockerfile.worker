@@ -1,0 +1,33 @@
+# Container image for the DualPath SQS Worker Lambda (PyMuPDF + Pillow + Tesseract + Nova Lite/Textract).
+# Official AWS Lambda Runtime Interface Client (awslambdaric) on Debian Bookworm slim for fast prebuilt Tesseract 5.
+# Synthetic data only: copies only tracked code, schemas, examples, and explicitly staged synthetic approval manifests.
+FROM python:3.12-slim-bookworm
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        tesseract-ocr tesseract-ocr-eng libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /var/task
+
+ARG GIT_COMMIT=unknown
+ENV DUALPATH_GIT_COMMIT=${GIT_COMMIT}
+
+COPY pyproject.toml uv.lock ./
+COPY src/ ./src/
+COPY schemas/ ./schemas/
+COPY examples/ ./examples/
+COPY benchmarks/pricing.yaml ./benchmarks/pricing.yaml
+
+# Install the exact versions from uv.lock. Unpinned installs once resolved botocore 0.76 and six 1.7.3, which broke boto3.
+RUN uv export --frozen --no-dev --no-hashes --extra numbers --extra api --no-emit-project -o /tmp/requirements.txt \
+    && uv pip install --system --no-cache -r /tmp/requirements.txt awslambdaric==4.2.3 \
+    && uv pip install --system --no-cache --no-deps -e . \
+    && python -c "import boto3, botocore, fitz, pytesseract; assert int(botocore.__version__.split('.')[0]) >= 1, botocore.__version__"
+
+# Copy explicitly staged synthetic cloud approval manifest (never data/original/).
+COPY deploy/app/.staged-approvals/ ./cloud-approvals/
+
+ENTRYPOINT ["/usr/local/bin/python", "-m", "awslambdaric"]
+CMD ["dualpath.lambda_handler.worker_handler"]

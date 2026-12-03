@@ -1,0 +1,120 @@
+institution_id: example-cc
+version: "2027sp-example-1"
+status: draft
+notice: Fictional course eligibility for tests and demos.
+grade_scale:
+  points: {A: 4, B: 3, C: 2, D: 1, F: 0}
+  passing_min: D
+  numeric_bands:
+    provisional: true
+    source: Fictional numeric grade guide
+    bands: {A: 90, B: 80, C: 70, D: 65, F: 0}
+courses:
+  - code: WRT 101
+    title: Composition I
+    program_type: academic
+    provisional: false
+    assumption: null
+    requirements:
+      - id: writing_placement
+        title: English ACT or ACCUPLACER placement
+        provisional: false
+        assumption: null
+        source: Fictional placement guide
+        check:
+          kind: any_of
+          checks:
+            - kind: test_min
+              test: ACT
+              subject: english
+              minimum: 17
+              scale: {min: 1, max: 36, source: Fictional score guide}
+            - {kind: test_min, test: ACCUPLACER, subject: writing, minimum: null}
+  - code: WRT 102
+    title: Composition II
+    program_type: academic
+    provisional: false
+    assumption: null
+    requirements:
+      - id: writing_prerequisite
+        title: Pass Composition I with a C or better
+        provisional: true
+        assumption: The example uses C as the minimum for college credit.
+        source: Fictional prerequisite guide
+        check: {kind: course_passed, course: WRT 101, minimum_grade: C}
+  - code: QNT 104
+    title: College Algebra
+    program_type: academic
+    provisional: false
+    assumption: null
+    requirements:
+      - id: algebra_placement
+        title: Math ACT of at least 19
+        provisional: false
+        assumption: null
+        source: Fictional placement guide
+        check:
+          kind: test_min
+          test: ACT
+          subject: math
+          minimum: 19
+          scale: {min: 1, max: 36, source: Fictional score guide}
+  - code: LFS 106
+    title: Foundations of Biology
+    program_type: academic
+    provisional: true
+    assumption: The example uses this course for its biology listing.
+    requirements:
+      - id: biology_placement
+        title: ACT composite of at least 20
+        provisional: false
+        assumption: null
+        source: Fictional placement guide
+        check:
+          kind: test_min
+          test: ACT
+          subject: composite
+          minimum: 20
+          scale: {min: 1, max: 36, source: Fictional score guide}
+  - code: HST 121
+    title: American History Survey
+    program_type: academic
+    provisional: true
+    assumption: The example uses this course for its history listing.
+    requirements:
+      - id: history_test
+        title: ACT taken (ACCUPLACER equivalence not verified)
+        provisional: false
+        assumption: null
+        source: Fictional placement guide
+        check: {kind: any_of, checks: [{kind: test_taken, tests: [ACT]}, {kind: test_min, test: ACCUPLACER, minimum: null}]}
+  - code: LNG 109
+    title: Introductory Spanish
+    program_type: academic
+    provisional: false
+    assumption: null
+    requirements:
+      - id: spanish_test
+        title: ACT taken (ACCUPLACER equivalence not verified)
+        provisional: false
+        assumption: null
+        source: Fictional placement guide
+        check: {kind: any_of, checks: [{kind: test_taken, tests: [ACT]}, {kind: test_min, test: ACCUPLACER, minimum: null}]}
+  - code: COM 103
+    title: Fundamentals of Speaking
+    program_type: academic
+    provisional: false
+    assumption: null
+    requirements: []
+  - code: BHV 118
+    title: Introductory Psychology
+    program_type: academic
+    provisional: false
+    assumption: null
+    requirements:
+      - id: psychology_test
+        title: ACT taken (ACCUPLACER equivalence not verified)
+        provisional: false
+        assumption: null
+        source: Fictional placement guide
+        check: {kind: any_of, checks: [{kind: test_taken, tests: [ACT]}, {kind: test_min, test: ACCUPLACER, minimum: null}]}

@@ -1,0 +1,37 @@
+name: Example Community College dual credit
+institution_id: example-cc
+version: "2027sp-example-1"
+status: draft
+fictional: true
+notice: Invented program eligibility for tests and demos.
+rules:
+  - id: academic_grade
+    title: Grade 11 or 12
+    source: Fictional academic guide
+    applies_to: {program_type: academic}
+    check: {kind: grade_level_in, path: fields.transcript.student_grade_level, levels: [11, 12]}
+  - id: academic_gpa
+    title: GPA of at least 3.0
+    source: Fictional academic guide
+    applies_to: {program_type: academic}
+    check: {kind: min, path: fields.transcript.cumulative_gpa, minimum: 3.0}
+  - id: academic_test
+    title: ACT or ACCUPLACER on file
+    source: Fictional academic guide
+    applies_to: {program_type: academic}
+    check: {kind: test_taken, tests: [ACT, ACCUPLACER]}
+  - id: cte_grade
+    title: Grade 10, 11, or 12
+    source: Fictional CTE guide
+    applies_to: {program_type: cte}
+    check: {kind: grade_level_in, path: fields.transcript.student_grade_level, levels: [10, 11, 12]}
+  - id: cte_gpa
+    title: GPA of at least 2.0
+    source: Fictional CTE guide
+    applies_to: {program_type: cte}
+    check: {kind: min, path: fields.transcript.cumulative_gpa, minimum: 2.0}
+  - id: cte_accepted
+    title: Accepted into a CTE class
+    source: Fictional CTE guide
+    applies_to: {program_type: cte}
+    check: {kind: confirmed, path: fields.application.cte_accepted}

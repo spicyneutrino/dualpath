@@ -1,0 +1,67 @@
+# Institution-independent fields for a dual-credit application packet:
+# an application/consent form, a counselor certification, a high-school transcript, and test score labels.
+# Institution-specific eligibility rules live outside the repo (institutions/).
+name: dual_credit_packet
+fields:
+  - {path: student.first_name, critical: true}
+  - {path: student.last_name, critical: true}
+  - {path: student.ssn, critical: false, description: Social Security number}
+  - {path: student.date_of_birth, type: date, critical: true}
+  - {path: student.phone, type: phone}
+  - {path: student.email}
+  - {path: student.street_address}
+  - {path: student.city}
+  - {path: student.state}
+  - {path: student.zip, type: zip}
+  - {path: student.student_id, description: School-issued student ID on the transcript}
+  - {path: application.high_school_name, critical: true}
+  - {path: application.graduation_year, type: integer, critical: true}
+  - {path: application.term_requested, critical: true, description: Term the student requests admission for}
+  - {path: application.course_1_name, critical: true}
+  - {path: application.course_1_crn, critical: true, description: College course reference number}
+  - {path: application.course_2_name}
+  - {path: application.course_2_crn}
+  - {path: application.student_signature_present, type: bool, critical: true}
+  - {path: application.guardian_name}
+  - {path: application.guardian_is_college_employee, type: bool}
+  - {path: application.guardian_signature_present, type: bool, critical: true}
+  - {path: application.form_revision_date, type: date}
+  - {path: certification.reported_gpa, type: decimal, critical: true, description: GPA written on the counselor certification}
+  - {path: certification.certifier_signature_present, type: bool, critical: true}
+  - {path: transcript.school_name, critical: true}
+  - {path: transcript.school_address}
+  - {path: transcript.school_phone, type: phone}
+  - {path: transcript.student_grade_level, type: integer, critical: true}
+  - {path: transcript.class_rank, type: integer}
+  - {path: transcript.class_size, type: integer}
+  - {path: transcript.cumulative_gpa, type: decimal, critical: true}
+  - {path: transcript.cumulative_qpa, type: decimal}
+  - {path: transcript.total_credits, type: decimal, critical: true}
+  - {path: transcript.total_quality_points, type: decimal}
+  - {path: transcript.graduation_date, type: date}
+  - {path: transcript.graduation_type}
+  - {path: transcript.diploma_pathway}
+  - {path: transcript.official_seal_present, type: bool}
+  - {path: transcript.signature_present, type: bool}
+course_columns:
+  - {name: name, type: text, critical: true}
+  - {name: mark, type: mark}        # any per-period column (S1, S2, T1, ...) keyed by header
+  - {name: final, type: mark, critical: true}
+  - {name: credit, type: credit, critical: true}
+  - {name: quality_points, type: decimal}
+term_columns:
+  - {name: label, type: text}
+  - {name: grade_level, type: integer, critical: true}
+  - {name: credits_total, type: credit}
+  - {name: quality_points_total, type: decimal}
+  - {name: gpa, type: decimal}
+test_columns:
+  - {name: location, type: text}
+test_scores:
+  - {name: english, type: integer, critical: true}
+  - {name: math, type: integer, critical: true}
+  - {name: reading, type: integer, critical: true}
+  - {name: science, type: integer, critical: true}
+  - {name: composite, type: integer, critical: true}
+  - {name: writing, type: integer}
+  - {name: percentile, type: integer, description: Percent at or below national composite}

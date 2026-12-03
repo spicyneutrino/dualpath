@@ -1,0 +1,59 @@
+# Private by default. Anything document-, student-, or institution-specific stays local.
+
+# Documents and derived data
+/data/
+# Institution-specific requirements, rules, configs
+/institutions/
+# Internal documentation, research notes, agent context, decision trail
+/docs/
+# Benchmark outputs and document-specific ground truth
+/benchmarks/results/
+/benchmarks/ground_truth/
+/benchmarks/private/
+
+# Local agent instruction files
+/AGENTS.md
+/CLAUDE.md
+/CLAUDE.local.md
+/.claude/
+/.gemini/
+/.agents/
+/.audit/
+/todo.md
+
+# Caches, logs, temp, rendered pages
+/.cache/
+/src/dualpath/web/workspace/
+/deploy/app/.staged-approvals/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.log
+*.tmp
+tmp/
+rendered/
+
+# Secrets and local config
+.env
+.env.*
+*.pem
+*.key
+credentials*
+*.local.yaml
+*.local.json
+local/
+
+# Document formats never belong in the repo outside data/ either
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.xlsx
+*.xls
+*.csv
+!/examples/**/*.csv

@@ -1,0 +1,18 @@
+# Example benchmark config. Real configs that name actual documents live in benchmarks/private/ (untracked).
+name: example
+spec: schemas/dual_credit_packet.yaml
+documents:
+  - id: fictional-packet
+    path: data/cloud/fictional-packet        # directory of page PNGs plus cloud-approved.json
+    ground_truth: benchmarks/ground_truth/fictional-packet.json
+pipelines:
+  - name: tesseract-only
+    steps:
+      - {id: ocr, kind: tesseract}
+  - name: nova-direct-image
+    steps:
+      - {id: extract, kind: llm_extract, model: us.amazon.nova-lite-v1:0, images: true, page_groups: [[1, 2], [3], [4]]}
+  - name: textract-text-assisted
+    steps:
+      - {id: ocr, kind: textract, features: [LAYOUT]}
+      - {id: extract, kind: llm_extract, model: us.amazon.nova-lite-v1:0, images: false, text_from: ocr}

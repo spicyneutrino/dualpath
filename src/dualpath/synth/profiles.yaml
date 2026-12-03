@@ -1,0 +1,126 @@
+# Degradation profiles for synth.augment.augment_page. Stage order is fixed by the code, not by this file.
+# Param forms: scalar = fixed; [lo, hi] = uniform (randint when both are ints, so write floats for continuous
+# ranges); {choice: [...]} = pick one. `p` = probability the op fires. `group` = at most one op per group fires.
+# `dpi` lists the raster resolutions the dataset builder may render the PDF at (see augment.pick_dpi).
+
+digital:
+  description: Born-digital page. No raster ops; the dataset builder keeps the PDF itself and only rasterizes it
+    for evaluation, so nothing here degrades the image.
+  dpi: [200]
+  color: rgb
+  ops: []
+
+clean_scan:
+  description: Good office scanner, flat page, near-perfect alignment.
+  dpi: [300]
+  color: gray
+  background: white
+  ops:
+    - {op: rotate, p: 0.5, degrees: [-0.4, 0.4]}
+    - {op: jpeg, p: 0.3, quality: [88, 95]}
+    - {op: scanner_edge, p: 0.1, sides: [1, 1], width: [0.003, 0.01], level: [150, 215]}
+
+typical_scan:
+  description: Everyday copier or MFP scan; slight skew, mild blur, noticeable JPEG, an occasional stamp or note.
+  dpi: [200, 300]
+  color: gray
+  background: white
+  ops:
+    - {op: rotate, p: 0.8, degrees: [-1.5, 1.5]}
+    - {op: gaussian_blur, p: 0.4, sigma: [0.3, 0.8]}
+    - {op: jpeg, p: 0.7, quality: [70, 90]}
+    - {op: brightness_contrast, p: 0.5, brightness: [-12.0, 12.0], contrast: [0.9, 1.12]}
+    - {op: gaussian_noise, p: 0.3, sigma: [2.0, 5.0]}
+    - {op: stamp, p: 0.15, alpha: 0.7}
+    - {op: handwritten_annotation, p: 0.2, count: [1, 2]}
+    - {op: hole_punch, p: 0.1, count: [2, 3]}
+    - {op: scanner_edge, p: 0.2, sides: [1, 2], width: [0.003, 0.014], level: [120, 210]}
+    - {op: gamma, p: 0.25, gamma: [0.8, 1.25]}
+    - {op: sharpen, p: 0.15, radius: [1.0, 2.0], percent: [50, 120], threshold: 2}
+    - {op: faded_print, p: 0.15, fade: [0.1, 0.25]}
+
+poor_scan:
+  description: Worn copier, faxed-then-scanned or heavily compressed page; skewed, blurred, sometimes binarized,
+    folded, punched and stamped. Still readable by a person.
+  dpi: [150, 200]
+  color: gray
+  background: white
+  ops:
+    - {op: rotate, p: 0.9, degrees: [-3.0, 3.0]}
+    - {op: skew, p: 0.3, x: [-1.0, 1.0], y: [-0.6, 0.6]}
+    - {op: gaussian_blur, p: 0.6, sigma: [0.6, 1.3]}
+    - {op: motion_blur, p: 0.2, length: [3.0, 6.0]}
+    - {op: jpeg, p: 0.8, quality: [40, 70]}
+    - {op: recompress, p: 0.3, n: [2, 3], quality: [50, 75], rescale: [0.75, 0.95]}
+    - {op: threshold, p: 0.2, group: tone, offset: [5.0, 25.0]}
+    - {op: adaptive_threshold, p: 0.19, group: tone, block_pt: [5.0, 8.0], c: [6.0, 14.0]}
+    - {op: photocopy, p: 0.3, contrast: [1.3, 1.7], speckle: [1.0e-4, 2.5e-4], edge: [0.25, 0.5]}
+    - {op: speckle_noise, p: 0.4, amount: [0.001, 0.006]}
+    - {op: faded_print, p: 0.3, fade: [0.15, 0.4]}
+    - {op: fold_crease, p: 0.2}
+    - {op: hole_punch, p: 0.25, count: [2, 3]}
+    - {op: stamp, p: 0.25, alpha: 0.7}
+    - {op: handwritten_annotation, p: 0.3, count: [1, 3]}
+    - {op: gaussian_noise, p: 0.4, sigma: [3.0, 7.0]}
+    - {op: brightness_contrast, p: 0.5, brightness: [-15.0, 15.0], contrast: [0.85, 1.2]}
+    - {op: resample, p: 0.25, scale: [0.75, 0.9]}
+    - {op: gamma, p: 0.3, gamma: [0.75, 1.35]}
+    - {op: sharpen, p: 0.2, radius: [1.0, 2.0], percent: [60, 140], threshold: 2}
+    - {op: scanner_edge, p: 0.3, sides: [1, 2], width: [0.004, 0.02], level: [60, 190]}
+
+camera_capture:
+  description: Phone photo of a page on a desk; perspective, uneven light, shadows, mild blur, color JPEG.
+  dpi: [150, 200, 250]
+  color: rgb
+  background: dark
+  ops:
+    - {op: perspective, p: 1.0, strength: [0.02, 0.07], inward: 0.6}
+    - {op: rotate, p: 0.9, degrees: [-6.0, 6.0]}
+    - {op: orientation, p: 0.12, angle: {choice: [90, 180, 270]}}
+    - {op: translate_crop, p: 0.3, shift_x: [-0.04, 0.04], shift_y: [-0.04, 0.04], crop: [0.01, 0.04], crop_sides: [1, 2]}
+    - {op: uneven_illumination, p: 0.8, strength: [0.12, 0.35]}
+    - {op: shadow, p: 0.5, strength: [0.2, 0.45], softness: [0.08, 0.2], coverage: [0.1, 0.35]}
+    - {op: brightness_contrast, p: 0.5, brightness: [-10.0, 10.0], contrast: [0.9, 1.1]}
+    - {op: background_discoloration, p: 0.4, strength: [0.08, 0.25]}
+    - {op: gaussian_blur, p: 0.5, sigma: [0.4, 0.9]}
+    - {op: motion_blur, p: 0.25, length: [2.0, 5.0]}
+    - {op: gaussian_noise, p: 0.5, sigma: [2.0, 6.0]}
+    - {op: gamma, p: 0.3, gamma: [0.8, 1.25]}
+    - {op: sharpen, p: 0.3, radius: [1.0, 2.5], percent: [60, 150], threshold: 2}
+    - {op: grayscale, p: 0.15}
+    - {op: jpeg, p: 1.0, quality: [60, 85]}
+
+stress_test:
+  description: Poor scan and camera capture combined at their upper ends plus obstructions, redactions and
+    cropping. Severe, but a person can still read most of the page.
+  dpi: [100, 150]
+  color: gray
+  background: mixed
+  ops:
+    - {op: rotate, p: 0.9, degrees: [-6.0, 6.0]}
+    - {op: skew, p: 0.4, x: [-1.5, 1.5], y: [-1.0, 1.0]}
+    - {op: perspective, p: 0.5, strength: [0.03, 0.07], inward: 0.5}
+    - {op: stretch, p: 0.3, sx: [0.94, 1.06], sy: [0.94, 1.06]}
+    - {op: translate_crop, p: 0.5, shift_x: [-0.05, 0.05], shift_y: [-0.05, 0.05], crop: [0.02, 0.07], crop_sides: [1, 2]}
+    - {op: resample, p: 0.3, scale: [0.8, 0.95]}
+    - {op: orientation, p: 0.1, angle: {choice: [90, 180, 270]}}
+    - {op: uneven_illumination, p: 0.6, strength: [0.15, 0.35]}
+    - {op: shadow, p: 0.5, strength: [0.15, 0.32], softness: [0.08, 0.2], coverage: [0.1, 0.4]}
+    - {op: gaussian_blur, p: 0.7, sigma: [0.8, 1.6]}
+    - {op: motion_blur, p: 0.3, length: [3.0, 7.0]}
+    - {op: gaussian_noise, p: 0.6, sigma: [4.0, 9.0]}
+    - {op: speckle_noise, p: 0.5, amount: [0.002, 0.008]}
+    - {op: threshold, p: 0.25, group: tone, offset: [5.0, 25.0]}
+    - {op: adaptive_threshold, p: 0.2, group: tone, block_pt: [5.0, 8.0], c: [6.0, 14.0]}
+    - {op: photocopy, p: 0.2, contrast: [1.3, 1.6]}
+    - {op: faded_print, p: 0.4, fade: [0.15, 0.3]}
+    - {op: background_discoloration, p: 0.4, strength: [0.1, 0.3]}
+    - {op: fold_crease, p: 0.3}
+    - {op: hole_punch, p: 0.3, count: [2, 3]}
+    - {op: stamp, p: 0.4, alpha: 0.75}
+    - {op: handwritten_annotation, p: 0.4, count: [1, 3]}
+    - {op: obstruction, p: 0.5, size: [0.08, 0.18]}
+    - {op: redaction_box, p: 0.4, count: [1, 2]}
+    - {op: jpeg, p: 1.0, quality: [30, 60]}
+    - {op: recompress, p: 0.5, n: [2, 3], quality: [40, 65], rescale: [0.7, 0.9]}
+    - {op: scanner_edge, p: 0.3, sides: [1, 2], width: [0.005, 0.025], level: [40, 170]}

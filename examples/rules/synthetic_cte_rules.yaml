@@ -1,0 +1,27 @@
+name: Synthetic CTE course requests
+fictional: true
+notice: "FICTIONAL example. The courses, test, and eligibility requirements are invented."
+grade_scale:
+  points: {A: 4, B: 3, C: 2, F: 0}
+  passing_min: C
+course_aliases:
+  - [Widget Assembly, Widget Construction]
+rules:
+  - id: example_cte_course_requests
+    title: Fictional CTE prerequisites by requested course
+    source: "FICTIONAL course catalog, Lab prerequisites"
+    applies_to: {program_type: cte}
+    prerequisites:
+      Fictional Automation Lab:
+        - kind: any_of
+          checks:
+            - kind: test_min
+              test: Fictional Aptitude
+              subject: spatial
+              minimum: 7
+              scale: {min: 0, max: 10, source: "FICTIONAL aptitude test score guide"}
+            - {kind: course_passed, course: Widget Assembly}
+            - {kind: min, path: fields.transcript.cumulative_gpa, minimum: 3.5}
+      Fictional Fabrication Lab:
+        - {kind: course_passed, course: Widget Assembly, minimum_grade: A}
+        - {kind: min, path: fields.transcript.cumulative_gpa, minimum: 3}

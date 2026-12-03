@@ -1,0 +1,614 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  DualPath counselor application stack (low-cost serverless dev deployment): Cognito Managed Login +
+  HTTP API JWT authorizer, private AES256 S3 bucket with presigned uploads, pay-per-request DynamoDB
+  with school/cohort GSIs and preview TTL, SQS async queue, lightweight API Lambda ZIP, and container
+  Worker Lambda with Tesseract OCR. Synthetic data only; No X-Actor auth.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    AllowedPattern: 'dualpath-[a-z0-9-]{3,24}'
+    Default: dualpath-dev
+  ExtractionMode:
+    Type: String
+    AllowedValues: [real]
+    Default: real
+  DefaultExtractor:
+    Type: String
+    AllowedValues: [tesseract-labelled, nova-lite-tiled, sonnet-4.6-tiled, textract-nova-tiled-hybrid]
+    Default: sonnet-4.6-tiled
+  CloudBudgetUsd:
+    Type: Number
+    MinValue: 0
+    Default: 10
+    Description: Worker inference allocation in USD. Subtract local spend and any local allocation from the project cap.
+  RulesPath:
+    Type: String
+    Default: examples/rules/synthetic_rules.yaml
+  CoursesSchoolMap:
+    Type: String
+    Default: ''
+    Description: Optional comma-separated aliases dev-school=configured-school so synthetic tenants use a partner course config.
+  ApiCodeBucket:
+    Type: String
+    Description: S3 bucket holding the lightweight Python 3.12 API Lambda ZIP.
+  ApiCodeKey:
+    Type: String
+    Description: S3 key for the lightweight Python 3.12 API Lambda ZIP.
+  WebFrontend:
+    Type: String
+    AllowedValues: [legacy, workspace]
+    Default: legacy
+    Description: The frontend served at the root URL. The workspace requires a ZIP built with --workspace.
+  WorkerImageUri:
+    Type: String
+    Description: ECR container image URI for the PyMuPDF + Pillow + Tesseract worker Lambda.
+  CallbackUrl:
+    Type: String
+    Default: https://localhost:3000/
+    Description: HTTPS callback URL for the Cognito Managed Login PKCE client (updated to HttpApiUrl).
+  LogoutUrl:
+    Type: String
+    Default: https://localhost:3000/
+  PermissionsBoundaryArn:
+    Type: String
+    Default: ''
+
+Conditions:
+  UsePermissionsBoundary: !Not [!Equals [!Ref PermissionsBoundaryArn, '']]
+
+Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${EnvironmentName}-counselors'
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      Schema:
+        - Name: school_id
+          AttributeDataType: String
+          Mutable: true
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub '${EnvironmentName}-${AWS::AccountId}'
+      UserPoolId: !Ref UserPool
+      ManagedLoginVersion: 2
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub '${EnvironmentName}-web'
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      CallbackURLs: [!Ref CallbackUrl]
+      LogoutURLs: [!Ref LogoutUrl]
+      SupportedIdentityProviders: [COGNITO]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      WriteAttributes: [email]
+      ReadAttributes:
+        - email
+        - email_verified
+        - custom:school_id
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 1
+      IdTokenValidity: 1
+      RefreshTokenValidity: 7
+      TokenValidityUnits:
+        AccessToken: hours
+        IdToken: hours
+        RefreshToken: days
+
+  ManagedLoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    DependsOn: UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientId: !Ref UserPoolClient
+      UseCognitoProvidedValues: false
+      Assets:
+        - Category: FORM_LOGO
+          ColorMode: DARK
+          Extension: SVG
+          Bytes:
+            Fn::Base64: |
+              <svg xmlns="http://www.w3.org/2000/svg" width="182" height="48" viewBox="0 -4 182 48">
+                <rect x="1" y="1" width="38" height="38" rx="8" fill="#103337" stroke="#78b3ae"/>
+                <g fill="none" stroke="#b7e2d8" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="13" cy="13" r="3"/>
+                  <circle cx="27" cy="13" r="3"/>
+                  <circle cx="20" cy="27" r="3"/>
+                  <path d="M13 16v3h14v-3M20 19v5"/>
+                </g>
+                <text x="52" y="29" fill="#f0f7f5" font-family="system-ui, sans-serif" font-size="27" font-weight="700">DualPath</text>
+              </svg>
+        - Category: FAVICON_SVG
+          ColorMode: DYNAMIC
+          Extension: SVG
+          Bytes:
+            Fn::Base64: |
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="6" fill="#0f2a2e"/>
+                <g fill="none" stroke="#e6f0f0" stroke-width="1.6" stroke-linecap="round">
+                  <circle cx="10" cy="10" r="2.5"/>
+                  <circle cx="22" cy="10" r="2.5"/>
+                  <circle cx="16" cy="22" r="2.5"/>
+                  <path d="M10 13v2h12v-2M16 15v4"/>
+                </g>
+              </svg>
+      Settings:
+        categories:
+          global:
+            colorSchemeMode: DARK
+        components:
+          favicon:
+            enabledTypes: [SVG]
+          pageBackground:
+            image:
+              enabled: false
+            darkMode:
+              color: '103337ff'
+          form:
+            logo:
+              enabled: true
+              location: START
+              position: TOP
+              formInclusion: IN
+            darkMode:
+              backgroundColor: '152224ff'
+              borderColor: '426669ff'
+          pageText:
+            darkMode:
+              headingColor: 'f0f7f5ff'
+              descriptionColor: 'bfd9d5ff'
+              bodyColor: 'bfd9d5ff'
+          primaryButton:
+            darkMode:
+              defaults:
+                backgroundColor: '5fd0ccff'
+                textColor: '071012ff'
+              hover:
+                backgroundColor: '8ce0dbff'
+                textColor: '071012ff'
+              active:
+                backgroundColor: '54bebaff'
+                textColor: '071012ff'
+        componentClasses:
+          focusState:
+            darkMode:
+              borderColor: '5fd0ccff'
+          link:
+            darkMode:
+              defaults:
+                textColor: '5fd0ccff'
+              hover:
+                textColor: '8ce0dbff'
+          input:
+            darkMode:
+              defaults:
+                backgroundColor: '0f1b1dff'
+                borderColor: '71918eff'
+              placeholderColor: '9db7b4ff'
+
+  PacketBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    Properties:
+      BucketName: !Sub '${EnvironmentName}-packets-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT, HEAD]
+            AllowedOrigins: ['*']
+            AllowedHeaders: ['Content-Type', 'x-amz-server-side-encryption']
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireDevPackets
+            Status: Enabled
+            Prefix: blobs/
+            ExpirationInDays: 30
+          - Id: ExpireImportPreviews
+            Status: Enabled
+            Prefix: previews/
+            ExpirationInDays: 1
+      Tags:
+        - Key: project
+          Value: dualpath
+        - Key: environment
+          Value: !Ref EnvironmentName
+
+  CasesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${EnvironmentName}-cases'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: cohort_id
+          AttributeType: S
+        - AttributeName: student_sort
+          AttributeType: S
+        - AttributeName: school_id
+          AttributeType: S
+        - AttributeName: updated_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: gsi_cohort
+          KeySchema:
+            - AttributeName: cohort_id
+              KeyType: HASH
+            - AttributeName: student_sort
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: gsi_school
+          KeySchema:
+            - AttributeName: school_id
+              KeyType: HASH
+            - AttributeName: updated_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      DeletionProtectionEnabled: false
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: false
+      Tags:
+        - Key: project
+          Value: dualpath
+        - Key: environment
+          Value: !Ref EnvironmentName
+
+  SpendLedgerTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${EnvironmentName}-spend'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      Tags:
+        - Key: project
+          Value: dualpath
+        - Key: environment
+          Value: !Ref EnvironmentName
+
+  ProcessDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${EnvironmentName}-process-dlq'
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      Tags:
+        - Key: project
+          Value: dualpath
+        - Key: environment
+          Value: !Ref EnvironmentName
+
+  ProcessQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${EnvironmentName}-process'
+      VisibilityTimeout: 360
+      MessageRetentionPeriod: 86400
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ProcessDeadLetterQueue.Arn
+        maxReceiveCount: 3
+      Tags:
+        - Key: project
+          Value: dualpath
+        - Key: environment
+          Value: !Ref EnvironmentName
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${EnvironmentName}-api'
+      RetentionInDays: 14
+
+  WorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${EnvironmentName}-worker'
+      RetentionInDays: 14
+
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${EnvironmentName}-api-role'
+      PermissionsBoundary: !If [UsePermissionsBoundary, !Ref PermissionsBoundaryArn, !Ref 'AWS::NoValue']
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: DualPathApiAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ApiLogGroup.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt CasesTable.Arn
+                  - !Sub '${CasesTable.Arn}/index/*'
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource:
+                  - !Sub '${PacketBucket.Arn}/blobs/*'
+                  - !Sub '${PacketBucket.Arn}/previews/*'
+              - Effect: Allow
+                Action: [sqs:SendMessage]
+                Resource: !GetAtt ProcessQueue.Arn
+
+  WorkerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${EnvironmentName}-worker-role'
+      PermissionsBoundary: !If [UsePermissionsBoundary, !Ref PermissionsBoundaryArn, !Ref 'AWS::NoValue']
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: DualPathWorkerAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt WorkerLogGroup.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:Query
+                Resource:
+                  - !GetAtt CasesTable.Arn
+                  - !Sub '${CasesTable.Arn}/index/*'
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+                Resource: !GetAtt SpendLedgerTable.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource:
+                  - !Sub '${PacketBucket.Arn}/blobs/*'
+              - Effect: Allow
+                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource: !GetAtt ProcessQueue.Arn
+              - Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:Converse]
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.amazon.nova-lite-v1:0'
+                  # Sonnet 4.6 runs only through the us. cross-Region profile; it routes to any US Region's foundation model.
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-sonnet-4-6'
+                  - 'arn:aws:bedrock:us-*::foundation-model/anthropic.claude-sonnet-4-6'
+              - Effect: Allow
+                Action: [textract:AnalyzeDocument, textract:DetectDocumentText]
+                Resource: '*'
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
+              audience:
+                - !Ref UserPoolClient
+      Tags:
+        project: dualpath
+        environment: !Ref EnvironmentName
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Serve the selected frontend and the counselor API from one origin.
+        must: Public routes are limited to frontend assets and sign-in configuration. Case routes require Cognito JWTs.
+    Properties:
+      FunctionName: !Sub '${EnvironmentName}-api'
+      Runtime: python3.12
+      Handler: dualpath.lambda_handler.api_handler
+      CodeUri:
+        Bucket: !Ref ApiCodeBucket
+        Key: !Ref ApiCodeKey
+      MemorySize: 1024
+      Timeout: 30
+      Role: !GetAtt ApiRole.Arn
+      Environment:
+        Variables:
+          DUALPATH_TABLE: !Ref CasesTable
+          DUALPATH_BUCKET: !Ref PacketBucket
+          DUALPATH_QUEUE_URL: !Ref ProcessQueue
+          DUALPATH_AUTH_MODE: cognito_jwt
+          DUALPATH_MODE: !Ref ExtractionMode
+          DUALPATH_EXTRACTOR: !Ref DefaultExtractor
+          DUALPATH_RULES: !Ref RulesPath
+          DUALPATH_COURSES_ROOT: institutions
+          DUALPATH_COURSES_SCHOOLS: !Ref CoursesSchoolMap
+          DUALPATH_WEB_FRONTEND: !Ref WebFrontend
+          DUALPATH_COGNITO_ISSUER: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
+          DUALPATH_COGNITO_CLIENT_ID: !Ref UserPoolClient
+          DUALPATH_COGNITO_DOMAIN: !Sub 'https://${EnvironmentName}-${AWS::AccountId}.auth.${AWS::Region}.amazoncognito.com'
+          DUALPATH_COGNITO_REDIRECT_URI: !Ref CallbackUrl
+          DUALPATH_CACHE: /tmp/dualpath-cache
+          DUALPATH_RESULTS: /tmp/dualpath-results
+      Events:
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+        StaticRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        StaticIndex:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /index.html
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        StaticAppJs:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /app.js
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        StaticStyleCss:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /style.css
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        StaticFavicon:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /favicon.ico
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        StaticVendor:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /vendor/{proxy+}
+            Method: GET
+            Auth:
+              Authorizer: NONE
+        AuthConfig:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /auth/config
+            Method: GET
+            Auth:
+              Authorizer: NONE
+
+  WorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${EnvironmentName}-worker'
+      PackageType: Image
+      ImageUri: !Ref WorkerImageUri
+      MemorySize: 2048
+      Timeout: 300
+      Role: !GetAtt WorkerRole.Arn
+      Environment:
+        Variables:
+          DUALPATH_TABLE: !Ref CasesTable
+          DUALPATH_BUCKET: !Ref PacketBucket
+          DUALPATH_AUTH_MODE: cognito_jwt
+          DUALPATH_MODE: !Ref ExtractionMode
+          DUALPATH_EXTRACTOR: !Ref DefaultExtractor
+          DUALPATH_RULES: !Ref RulesPath
+          DUALPATH_CLOUD_APPROVALS: /var/task/cloud-approvals/approved.json
+          DUALPATH_CACHE: /tmp/dualpath-cache
+          DUALPATH_RESULTS: /tmp/dualpath-results
+          DUALPATH_LEDGER: !Sub 'dynamodb:${SpendLedgerTable}'
+          DUALPATH_BUDGET_USD: !Ref CloudBudgetUsd
+      Events:
+        ProcessJobs:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt ProcessQueue.Arn
+            BatchSize: 1
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+
+Outputs:
+  HttpApiUrl:
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  CognitoDomainUrl:
+    Value: !Sub 'https://${EnvironmentName}-${AWS::AccountId}.auth.${AWS::Region}.amazoncognito.com'
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  PacketBucketName:
+    Value: !Ref PacketBucket
+  CasesTableName:
+    Value: !Ref CasesTable
+  SpendLedgerTableName:
+    Value: !Ref SpendLedgerTable
+  ProcessQueueUrl:
+    Value: !Ref ProcessQueue
+  ProcessDeadLetterQueueUrl:
+    Value: !Ref ProcessDeadLetterQueue

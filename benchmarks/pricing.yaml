@@ -1,0 +1,22 @@
+# USD, us-east-1 on-demand list prices. `verified` = checked against the AWS Pricing API on that date.
+# The ledger refuses any paid call whose price is missing here.
+bedrock:  # per 1M tokens
+  amazon.nova-lite-v1:0: {input: 0.06, output: 0.24, verified: 2026-11-18}
+  anthropic.claude-haiku-5-5: {input: 0.11, output: 0.55, verified: 2026-11-18}
+  anthropic.claude-sonnet-5-5: {input: 2.2, output: 11, verified: 2026-11-18}
+  anthropic.claude-opus-5-5: {input: 4.4, output: 22, verified: 2026-11-18}
+  openai.gpt-6-luna: {input: 0.11, output: 0.55, verified: 2026-11-18}
+  # Claude 4.x: "Regional" (us. geo profile) rates, 10% above Global; Price List API AmazonBedrockFoundationModels.
+  anthropic.claude-haiku-4-5-20251001-v1:0: {input: 1.1, output: 5.5, verified: 2026-11-24}
+  anthropic.claude-sonnet-4-5-20250929-v1:0: {input: 3.3, output: 16.5, verified: 2026-11-24}
+  anthropic.claude-opus-4-5-20251101-v1:0: {input: 5.5, output: 27.5, verified: 2026-11-24}
+  anthropic.claude-sonnet-4-6: {input: 3.3, output: 16.5, verified: 2026-11-24}
+  anthropic.claude-opus-4-6-v1: {input: 5.5, output: 27.5, verified: 2026-11-24}
+textract:  # per page, synchronous API, first pricing tier
+  DetectDocumentText: 0.0015
+  TABLES: 0.015
+  FORMS: 0.05
+  QUERIES: 0.015
+  LAYOUT: 0.004
+  SIGNATURES: 0.0035
+  verified: 2026-11-18
