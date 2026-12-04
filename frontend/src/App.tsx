@@ -428,7 +428,7 @@ export function App({ initialTheme }: { initialTheme: WorkspaceTheme }) {
     screen = <FollowUps key={cohortId} api={api} rows={rows} selectedId={route.value} onRefresh={refresh} />
   }
 
-  return <WorkspaceShell activeRoute={route.name}
+  return <WorkspaceShell activeRoute={route.name} activeCaseId={route.name === 'case' ? route.value : undefined}
     cohorts={[{ id: '', label: 'Standalone cases' }, ...cohorts.map(cohort => ({
       id: cohort.id, label: `${cohort.school_name} / ${cohort.academic_year}`,
     }))]} cohortId={cohortId ?? ''} onCohortChange={id => {

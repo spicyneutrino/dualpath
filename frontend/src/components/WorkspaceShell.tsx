@@ -13,6 +13,7 @@ type NavigationRoute = Exclude<WorkspaceRoute, 'case'>
 
 export interface WorkspaceShellProps {
   activeRoute: WorkspaceRoute
+  activeCaseId?: string
   cohorts: readonly { id: string; label: string }[]
   cohortId?: string
   onCohortChange: (id: string) => void
@@ -45,7 +46,7 @@ export function PageNotices() {
 }
 
 export function WorkspaceShell({
-  activeRoute, cohorts, cohortId, onCohortChange, actor, accountEmail, sessionMenu, contextDetails, notices = [],
+  activeRoute, activeCaseId, cohorts, cohortId, onCohortChange, actor, accountEmail, sessionMenu, contextDetails, notices = [],
   theme, onThemeChange, casePane, children, navigation = defaultNavigation,
 }: WorkspaceShellProps) {
   const navLinks = useRef<HTMLDivElement>(null)
@@ -54,6 +55,13 @@ export function WorkspaceShell({
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
+
+  useLayoutEffect(() => {
+    const pane = main.current
+    if (!pane?.animate || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return
+    const fade = pane.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' })
+    return () => fade.cancel()
+  }, [activeRoute, activeCaseId])
 
   useEffect(() => {
     const scroller = navLinks.current

@@ -241,15 +241,15 @@ def test_review_correct_block_override_approve_audit_and_pdfs(servers, page, pac
     assert "matches the transcript on page 2" in audit
     page.keyboard.press("Escape")
 
-    # Both PDFs download and carry the mode label; the approved summary has no DRAFT banner.
-    for name, expect_draft in (("Summary PDF", False), ("Packet PDF", False)):
+    for name in ("Summary PDF", "Packet PDF"):
         href = page.get_by_role("link", name=name).get_attribute("href")
         response = page.request.get(url + href)
         assert response.ok and response.body().startswith(b"%PDF")
         with pymupdf.open(stream=response.body()) as pdf:
             text = " ".join(p.get_text() for p in pdf)
-        assert "REAL EXTRACTION" in text
-        assert ("DRAFT" in text) is expect_draft
+        assert "Packet review approved with override" in text
+        assert "Draft, not approved" not in text
+        assert "Sample extraction" not in text
     assert not page.problems
 
 
@@ -554,6 +554,21 @@ def test_workspace_counselor_journey(page, packet_pdf, tmp_path):
         dialog.get_by_role("button", name="Process packet", exact=True).click()
         expect(dialog).to_be_hidden(timeout=20000)
         expect(page.get_by_text("Fictional course eligibility for tests and demos.", exact=True)).to_be_visible()
+        case_path = urlparse(page.url).fragment.replace("/case/", "/cases/", 1)
+        case_url = url + case_path
+
+        def processing_case(route):
+            response = route.fetch()
+            route.fulfill(response=response, json={**response.json(), "status": "processing"})
+
+        page.route(case_url, processing_case)
+        page.reload()
+        expect(page.get_by_role("heading", name="Processing packet")).to_be_visible()
+        expect(page.get_by_role("heading", name="Course placement")).to_have_count(0)
+        expect(page.get_by_role("heading", name="Program requirements")).to_have_count(0)
+        page.unroute(case_url, processing_case)
+        expect(page.get_by_role("heading", name="Course placement")).to_be_visible(timeout=10000)
+        expect(page.get_by_role("heading", name="Program requirements")).to_be_visible()
         course = page.get_by_role("button", name="Course details for", exact=False).first
         course.click()
         expect(dialog.get_by_role("columnheader", name="On file")).to_be_visible()

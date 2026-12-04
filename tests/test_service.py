@@ -5,7 +5,7 @@ import pymupdf
 import pytest
 
 from dualpath.documents import sha256
-from dualpath.domain import Evidence, FieldValue, Issue, PageClass, RuleResult, SourceDocument, SourceRecord, StudentCase
+from dualpath.domain import AuditEvent, Evidence, FieldValue, Issue, PageClass, RuleResult, SourceDocument, SourceRecord, StudentCase
 from dualpath.schema import DocumentRecord, FieldSpec, RecordSpec
 from dualpath.service import Pipeline, Service
 from dualpath.store import FsBlobStore, SqliteCaseStore, StaleCaseError
@@ -385,6 +385,55 @@ def test_relabel_group_preserves_links_to_historical_evidence(service):
     service.set_page_label(original.id, 3, "recommendation", transcript.sha256, "counselor", "Verified heading")
     corrected = service.process_case(original.id, "processor")
     assert [doc.label for doc in corrected.documents] == ["application", "transcript", "recommendation"]
+
+
+@pytest.mark.parametrize(("existing_id", "confirmed_id", "refresh_roster"), [
+    ("sis-ione", None, None), (None, None, None), ("other-student", None, None),
+    (None, "verified-student", None), (None, None, "refresh"), ("other-student", None, "refresh"),
+    (None, None, "refresh then overwrite"),
+])
+def test_correction_preserves_imported_student_link(service, existing_id, confirmed_id, refresh_roster):
+    service.pipeline.match = lambda values: (
+        None, [Issue(kind="ambiguous_match", severity="blocking", message="No roster candidate")]
+    )
+    case, _ = service.create_or_update_roster_case(
+        "sis-ione",
+        [{"key": "sis-ione", "kind": "gpa", "values": {"first_name": "Ione"},
+          "source_row": 2, "source_file": "fictional.csv"}],
+        "importer", school_id="fictional", cohort_id="year",
+    )
+    service.attach_packet(case.id, "invented.pdf", packet(), "uploader")
+    service.process_case(case.id, "processor")
+    if existing_id != case.roster_id:
+        affected, version = service.store.get(case.id)
+        affected.audit.append(AuditEvent(kind="match", actor="counselor", old=affected.roster_id,
+                                         new=existing_id, detail={"automatic_match": existing_id}))
+        affected.roster_id = existing_id
+        service.store.save(affected, expected_version=version)
+    if refresh_roster:
+        case, _ = service.create_or_update_roster_case(existing_id or f"case:{case.id}", case.roster_records,
+                                                        "importer", existing_case_id=case.id)
+    if refresh_roster == "refresh then overwrite":
+        affected, version = service.store.get(case.id)
+        affected.audit.append(AuditEvent(kind="match", actor="counselor", old=affected.roster_id,
+                                         detail={"automatic_match": None}))
+        affected.roster_id = None
+        service.store.save(affected, expected_version=version)
+    if confirmed_id:
+        service.set_match(case.id, confirmed_id, "counselor", "Verified the student identity")
+
+    service.correct_value(case.id, GPA, "3.10", "counselor", "Checked the transcript")
+
+    reviewed = service.get_case(case.id)
+    expected_id = confirmed_id or "sis-ione"
+    assert reviewed.roster_id == expected_id
+    assert not any(issue.kind == "ambiguous_match" and not issue.resolved for issue in reviewed.issues)
+    assert reviewed.rules[0].outcome == "met"
+    rows, _ = service.store.query_cohort_summaries("year", school_id="fictional")
+    assert [(row["case_id"], row["roster_id"]) for row in rows] == [(case.id, expected_id)]
+    if not confirmed_id and existing_id != expected_id:
+        assert any(event.kind == "match" and event.new == expected_id and event.reason
+                   for event in reviewed.audit)
 
 
 def test_counselor_match_survives_reprocessing(service, processed):

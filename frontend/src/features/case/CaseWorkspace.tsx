@@ -249,6 +249,10 @@ function CaseRecord({ api, caseId, reviewBlockers, rows, cohort, onChange, onCoh
 
   useEffect(() => {
     if (!detail?.status || detail.status === 'roster_only') return
+    if (detail.status === 'processing') {
+      setCourses({ kind: 'loading' })
+      return
+    }
     const controller = new AbortController()
     setCourses(current => current.kind === 'loaded' && current.result.configured &&
       (!term || current.result.term.id === term) ? current : { kind: 'loading' })
@@ -330,6 +334,7 @@ function CaseRecord({ api, caseId, reviewBlockers, rows, cohort, onChange, onCoh
   })[0]
   const page = matchedPage ?? issueCitation?.page ?? requirementCitation?.page ?? pages[0]
   const status = detail?.status ?? enrolledRow?.status
+  const showEligibility = status !== 'processing'
   const awaitingExtraction = Boolean(detail?.has_packet && !pages.length)
   const canReevaluate = Boolean(detail?.rule_version_stale && pages.length &&
     (status === 'processed' || status === 'in_review'))
@@ -677,20 +682,20 @@ function CaseRecord({ api, caseId, reviewBlockers, rows, cohort, onChange, onCoh
             onIssues={() => jumpTo('case-issues')} />
           <div className="case-record-meta">
             {enrolledRow?.grade_level && <span>{gradeLabel(enrolledRow.grade_level)}</span>}
-            {result && !rosterOnly && <span>{result.term.label}</span>}
+            {result && !rosterOnly && showEligibility && <span>{result.term.label}</span>}
             {!rosterOnly && status !== 'approved' && <span>{statusLabel[detail.status]}</span>}
           </div>
-          {!rosterOnly && <CaseStanding courses={courses} />}
+          {!rosterOnly && showEligibility && <CaseStanding courses={courses} />}
           {!rosterOnly && readings.length > 0 && <CasePanel id="case-values" title="Extracted values"
             meta={reviewFieldCount(readings.length, valuesAttention)}
             action={<button type="button" className="case-button" onClick={event => openValues(event.currentTarget)}>
               <ListChecks aria-hidden="true" />View extracted info
             </button>}>{null}</CasePanel>}
-          {!rosterOnly && <CaseCourses {...citationProps} courses={courses} term={term} terms={terms} onTermChange={setTerm}
+          {!rosterOnly && showEligibility && <CaseCourses {...citationProps} courses={courses} term={term} terms={terms} onTermChange={setTerm}
             onRetry={() => retryCourses(value => value + 1)} values={detail.values} />}
           {detail.open_issues.length > 0 && <CaseIssues {...citationProps} issues={detail.open_issues} values={readings}
             editable={editable} onReading={openValues} write={write} onAction={showAction} />}
-          {!rosterOnly && detail.rules.length > 0 && <CaseRules {...citationProps} detail={detail} />}
+          {!rosterOnly && showEligibility && detail.rules.length > 0 && <CaseRules {...citationProps} detail={detail} />}
           <div className="case-secondary">
             <div className="case-paired-panels">
               <CaseRoster detail={detail} cohortLabel={cohort && cohort.id === detail.cohort_id ? cohort.label : undefined}

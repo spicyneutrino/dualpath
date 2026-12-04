@@ -124,8 +124,8 @@ def test_real_mode_reads_a_stamped_upload_and_surfaces_document_failure(
 
 
 @pytest.mark.parametrize("mode, extractor, label, expected_first", [
-    ("fixture", FixtureStub, "FIXTURE EXTRACTION - NOT A REAL READ", "Aster"),
-    ("real", ReaderStub, "REAL EXTRACTION", "Rowan"),
+    ("fixture", FixtureStub, "Sample extraction", "Aster"),
+    ("real", ReaderStub, None, "Rowan"),
 ])
 def test_mode_survives_restart_and_appears_in_api_and_pdfs(
     tmp_path, spec, packet, mode, extractor, label, expected_first,
@@ -157,7 +157,8 @@ def test_mode_survives_restart_and_appears_in_api_and_pdfs(
             response = client.get(f"{case_url}/{export}")
             assert response.status_code == 200
             with pymupdf.open(stream=response.content) as pdf:
-                assert label in pdf[0].get_text()
+                body = pdf[0].get_text()
+                assert ("Sample extraction" in body) == (label is not None)
                 assert rules.ruleset_label(ruleset) in " ".join(" ".join(page.get_text() for page in pdf).split())
 
 

@@ -554,17 +554,7 @@ class Service:
             kind="validate", actor=actor,
             detail={"completeness_issues": len(completeness), "validation_issues": len(validation)},
         ))
-        # A previous automatic candidate on a standalone packet can change on reprocessing.
-        automatic = any(event.kind == "match" and event.detail.get("automatic_match") == case.roster_id
-                        for event in case.audit)
-        confirmed = any(event.kind == "import_roster" or (event.kind == "assign_packet" and event.new == case.id)
-                        or (event.kind == "match" and event.detail.get("manual")) for event in case.audit)
-        if case.roster_records or (case.roster_id and (confirmed or not automatic)):
-            case.audit.append(AuditEvent(kind="match", actor=actor, old=case.roster_id, new=case.roster_id,
-                                         detail={"automatic_match": None}))
-            evaluated = self._evaluate_rules(case, actor)
-        else:
-            evaluated = self._evaluate(case, actor)
+        evaluated = self._evaluate(case, actor)
         case.issues = _keep_resolutions(case.issues, [*issues, *completeness, *validation, *evaluated])
         case.status = "processed"
         self.store.save(case, expected_version=version)
@@ -652,16 +642,42 @@ class Service:
         return case
 
     def _evaluate(self, case: StudentCase, actor: str) -> list[Issue]:
-        matched, match_issues = self.pipeline.match(case.values)
         previous = case.roster_id
-        manual = any(event.kind == "match" and event.detail.get("manual") for event in case.audit)
-        if manual or any(event.kind == "assign_packet" and event.new == case.id for event in case.audit):
-            match_issues = [issue.model_copy(update={"resolved": True}) if issue.kind == "ambiguous_match" else issue
-                            for issue in match_issues]
-        else:
+        matched = None
+        match_issues: list[Issue] = []
+        reason = None
+        restored_id = previous
+        automatic = confirmed = False
+        overwritten_ids: set[str] = set()
+        for event in reversed(case.audit):
+            if event.kind == "import_roster":
+                confirmed = True
+                roster_key = event.detail.get("roster_key")
+                if isinstance(roster_key, str) and roster_key in overwritten_ids:
+                    restored_id = roster_key
+                if event.detail.get("created"):
+                    break
+            if event.kind == "assign_packet" and event.new == case.id:
+                confirmed = True
+                restored_id = previous
+                break
+            if event.kind == "match":
+                if event.detail.get("manual"):
+                    confirmed = True
+                    restored_id = previous
+                    break
+                if "automatic_match" in event.detail and event.detail["automatic_match"] == event.new:
+                    automatic |= event.new == previous
+                    if event.old and event.old != event.new:
+                        overwritten_ids.add(event.old)
+        if restored_id != previous:
+            case.roster_id = restored_id
+            reason = "Restored imported roster ID after an automatic match overwrote it"
+        elif not case.roster_records and not confirmed and (previous is None or automatic):
+            matched, match_issues = self.pipeline.match(case.values)
             case.roster_id = matched
         case.audit.append(AuditEvent(kind="match", actor=actor, old=previous, new=case.roster_id,
-                                     detail={"automatic_match": matched}))
+                                     reason=reason, detail={"automatic_match": matched}))
         return [*match_issues, *self._evaluate_rules(case, actor)]
 
     def _evaluate_rules(self, case: StudentCase, actor: str) -> list[Issue]:

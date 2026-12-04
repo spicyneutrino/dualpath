@@ -243,6 +243,14 @@ main :is(h2, summary)[tabindex="-1"]:focus { outline-offset: 2px; }
 .primary-nav a:hover { background: var(--panel-title); text-decoration: none; }
 .primary-nav a[aria-current="page"] { color: var(--primary); border-bottom-color: var(--primary); }
 .primary-nav a:focus-visible { outline-offset: -4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .primary-nav a { transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out; }
+  main details[open]::details-content { animation: disclosure-in 140ms ease-out; }
+}
+@keyframes disclosure-in {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
 .primary-nav::before, .primary-nav::after {
   content: ""; position: absolute; z-index: 1; inset-block: 0; width: 14px; pointer-events: none; opacity: 0;
   background: color-mix(in srgb, var(--card) 76%, transparent); transition: opacity 120ms ease;
@@ -436,13 +444,21 @@ button.lane-trigger:hover { background: var(--background); }
 body:has(:is([data-slot="dialog-content"], [data-slot="sheet-content"])[data-state="open"]) {
   overflow: hidden;
 }
-body:has(:is([data-slot="dialog-content"], [data-slot="sheet-content"])[data-state="open"])::before {
+body:has(.app-frame)::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 49;
   background: rgb(7 16 18 / 48%);
+  opacity: 0;
+  pointer-events: none;
+}
+body:has(.app-frame):has(:is([data-slot="dialog-content"], [data-slot="sheet-content"])[data-state="open"])::before {
+  opacity: 1;
   pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.app-frame)::before { transition: opacity 160ms ease-out; }
 }
 [data-slot="dialog-content"].action-dialog {
   --dialog-padding: 24px;
